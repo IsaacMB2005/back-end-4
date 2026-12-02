@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión de Inventario — API RESTful &amp; JWT</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">IV</div>
+        <div>
+          <h1>Gestión de Inventario</h1>
+          <span class="subtitle">Front End conectado a Django REST Framework + JWT</span>
+        </div>
+      </div>
+
+      <nav class="nav-actions">
+        <a href="/api/productos/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+          Ver API JSON
+        </a>
+        <a href="/admin/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+          Admin Español
+        </a>
+        <button id="btn-jwt-modal" type="button" class="btn btn-outline btn-sm">
+          <span id="jwt-dot" class="status-dot dot-off"></span>
+          <span id="jwt-label">Iniciar sesión JWT</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Banner de error de autenticación/permisos (401 / 403) -->
+    <div id="auth-banner" class="alert-banner hidden" role="alert">
+      <div>
+        <strong id="auth-banner-title">Acceso restringido</strong>
+        <p id="auth-banner-text"></p>
+      </div>
+      <button id="btn-banner-login" type="button" class="btn btn-primary btn-sm">
+        Autenticar con JWT
+      </button>
+    </div>
+
+    <!-- Tarjetas de resumen -->
+    <section class="stats-grid" aria-label="Resumen de inventario">
+      <article class="stat-card">
+        <span class="stat-label">Total de productos</span>
+        <strong id="stat-total" class="stat-value">0</strong>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Unidades en stock</span>
+        <strong id="stat-stock" class="stat-value">0</strong>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Valor inventario</span>
+        <strong id="stat-valor" class="stat-value">$0</strong>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Productos activos</span>
+        <strong id="stat-activos" class="stat-value">0</strong>
+      </article>
+    </section>
+
+    <!-- Barra de monitor HTTP (muestra el último verbo consumido en tiempo real) -->
+    <section class="http-monitor" aria-label="Última solicitud HTTP">
+      <div class="http-monitor-left">
+        <span class="monitor-title">Última petición API:</span>
+        <span id="http-method" class="method-badge method-get">GET</span>
+        <code id="http-url">/api/productos/</code>
+      </div>
+      <div class="http-monitor-right">
+        <span id="http-status" class="status-pill status-neutral">Esperando...</span>
+      </div>
+    </section>
+
+    <!-- Panel principal de tabla + filtros -->
+    <section class="card">
+      <div class="toolbar">
+        <div class="toolbar-filters">
+          <input
+            id="search-input"
+            type="search"
+            class="input"
+            placeholder="Buscar por nombre, SKU o descripción..."
+            autocomplete="off"
+          />
+          <select id="category-filter" class="input select-input" aria-label="Filtrar por categoría">
+            <option value="">Todas las categorías</option>
+          </select>
+        </div>
+        <div class="toolbar-actions">
+          <button id="btn-refresh" type="button" class="btn btn-ghost">
+            Recargar (GET)
+          </button>
+          <button id="btn-new-product" type="button" class="btn btn-primary">
+            + Nuevo producto (POST)
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th class="text-right">Precio (CLP)</th>
+              <th class="text-center">Stock (PATCH)</th>
+              <th class="text-center">Estado</th>
+              <th class="text-right">Acciones (PUT / DELETE)</th>
+            </tr>
+          </thead>
+          <tbody id="products-tbody">
+            <tr>
+              <td colspan="7" class="empty-cell">Cargando productos desde la API...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Crear / Editar Producto (POST / PUT) -->
+  <div id="product-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">Nuevo Producto</h2>
+        <button id="btn-close-product-modal" type="button" class="icon-btn" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="product-form" class="modal-form">
+        <input type="hidden" id="product-id" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="field-codigo">Código SKU *</label>
+            <input id="field-codigo" type="text" class="input" required placeholder="Ej: SKU-5001" />
+          </div>
+          <div class="form-group">
+            <label for="field-categoria">Categoría</label>
+            <select id="field-categoria" class="input">
+              <option value="">Sin categoría</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="field-nombre">Nombre del producto *</label>
+          <input id="field-nombre" type="text" class="input" required placeholder="Ej: Audífonos Sony WH-1000XM5" />
+        </div>
+
+        <div class="form-group">
+          <label for="field-descripcion">Descripción</label>
+          <textarea id="field-descripcion" class="input textarea" rows="3" placeholder="Detalles técnicos o características..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="field-precio">Precio (CLP) *</label>
+            <input id="field-precio" type="number" step="0.01" min="0" class="input" required placeholder="59990" />
+          </div>
+          <div class="form-group">
+            <label for="field-stock">Stock disponible *</label>
+            <input id="field-stock" type="number" min="0" class="input" required placeholder="10" />
+          </div>
+        </div>
+
+        <div class="form-group checkbox-group">
+          <label class="checkbox-label">
+            <input id="field-activo" type="checkbox" checked />
+            <span>Producto activo en catálogo</span>
+          </label>
+        </div>
+
+        <div id="product-form-error" class="form-error hidden"></div>
+
+        <div class="modal-footer">
+          <button id="btn-cancel-product" type="button" class="btn btn-ghost">Cancelar</button>
+          <button id="btn-submit-product" type="submit" class="btn btn-primary">Guardar producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Autenticación JWT (/api/token/) -->
+  <div id="jwt-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="jwt-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="jwt-modal-title">Autenticación JWT (SimpleJWT)</h2>
+        <button id="btn-close-jwt-modal" type="button" class="icon-btn" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div id="jwt-active-panel" class="jwt-panel hidden">
+        <div class="jwt-user-box">
+          <p><strong>Usuario:</strong> <span id="jwt-user-name">-</span></p>
+          <p><strong>Rol:</strong> <span id="jwt-user-role">-</span></p>
+          <p><strong>Grupos:</strong> <span id="jwt-user-groups">-</span></p>
+        </div>
+        <div class="form-group">
+          <label for="jwt-token-preview">Access Token (Bearer)</label>
+          <textarea id="jwt-token-preview" class="input textarea mono" rows="3" readonly></textarea>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-copy-token" type="button" class="btn btn-outline">Copiar token</button>
+          <button id="btn-logout-jwt" type="button" class="btn btn-danger">Cerrar sesión JWT</button>
+        </div>
+      </div>
+
+      <form id="jwt-form" class="modal-form">
+        <p class="helper-text">
+          Obtiene un par de tokens en <code>POST /api/token/</code> y adjunta automáticamente el encabezado
+          <code>Authorization: Bearer &lt;token&gt;</code> en cada petición.
+        </p>
+
+        <div class="quick-users">
+          <span>Acceso rápido de prueba:</span>
+          <button type="button" class="chip-btn" data-user="admin" data-pass="admin1234">admin (Superusuario)</button>
+          <button type="button" class="chip-btn" data-user="operador" data-pass="Operador1234!">operador (Grupo limitado)</button>
+        </div>
+
+        <div class="form-group">
+          <label for="jwt-username">Usuario</label>
+          <input id="jwt-username" type="text" class="input" required placeholder="admin o operador" autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="jwt-password">Contraseña</label>
+          <input id="jwt-password" type="password" class="input" required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+
+        <div id="jwt-form-error" class="form-error hidden"></div>
+
+        <div class="modal-footer">
+          <button id="btn-cancel-jwt" type="button" class="btn btn-ghost">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Obtener token JWT</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Contenedor de notificaciones Toast -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
