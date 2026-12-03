@@ -83,7 +83,7 @@ Según la pauta (**4.2**): *"No debe decorar la vista inicialmente; en la revisi
 Cuando el docente solicite proteger la API en vivo:
 
 1. Abrir `inventario/views.py`.
-2. Descomentar la línea `# @permission_classes([IsAuthenticated])` en `producto_list` y `producto_detail` (líneas 65 y 98):
+2. Descomentar la línea `# @permission_classes([IsAuthenticated])` en `producto_list` y `producto_detail` (líneas 70 y 104):
    ```python
    @api_view(['GET', 'POST'])
    @permission_classes([IsAuthenticated])
