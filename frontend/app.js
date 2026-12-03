@@ -123,6 +123,11 @@ function hideAuthBanner() {
   el.authBanner.classList.add('hidden');
 }
 
+function getCookie(name) {
+  const match = document.cookie.match(new RegExp(`(^|;\\s*)${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[2]) : '';
+}
+
 async function apiRequest(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const headers = {
@@ -133,6 +138,9 @@ async function apiRequest(path, options = {}) {
 
   if (state.accessToken && !options.skipAuth) {
     headers.Authorization = `Bearer ${state.accessToken}`;
+  } else if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+    const csrfToken = getCookie('csrftoken');
+    if (csrfToken) headers['X-CSRFToken'] = csrfToken;
   }
 
   let response;

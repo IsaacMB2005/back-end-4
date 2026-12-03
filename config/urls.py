@@ -19,8 +19,9 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     # Endpoints de la API RESTful (CRUD de productos y categorías)
     path('api/', include('inventario.urls')),
-    # Endpoints de autenticación JWT (SimpleJWT)
+    # Endpoints de autenticación JWT (SimpleJWT) y sesión DRF (Browsable API)
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/token/verify/', TokenVerifyView.as_view(), name='token_verify'),
+    path('api-auth/', include('rest_framework.urls')),
 ]

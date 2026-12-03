@@ -173,9 +173,10 @@ class Evaluacion4RubricaTests(TestCase):
         self.assertEqual(vista_por_grupo(req_op_post).status_code, status.HTTP_403_FORBIDDEN)
 
     # ------------------------------------------------------------------
-    # Ítem 5: Front End accesible y activos cargando
+    # Ítem 5: Front End y login Browsable API de DRF (/api-auth/)
     # ------------------------------------------------------------------
-    def test_frontend_disponible(self):
+    def test_frontend_y_api_auth_disponibles(self):
         self.assertEqual(self.client.get('/').status_code, status.HTTP_200_OK)
         self.assertEqual(self.client.get('/styles.css').status_code, status.HTTP_200_OK)
         self.assertEqual(self.client.get('/app.js').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.get('/api-auth/login/').status_code, status.HTTP_200_OK)

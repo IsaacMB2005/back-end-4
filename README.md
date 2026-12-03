@@ -68,10 +68,11 @@ Proyecto desarrollado con **Django**, **Django REST Framework (DRF)**, **SimpleJ
 - **CRUD Categorías:**
   - `GET / POST` → `http://127.0.0.1:8000/api/categorias/`
   - `GET / PUT / PATCH / DELETE` → `http://127.0.0.1:8000/api/categorias/<id>/`
-- **Autenticación JWT:**
+- **Autenticación JWT y Browsable API DRF:**
   - `POST` Obtener par de tokens → `http://127.0.0.1:8000/api/token/`
   - `POST` Refrescar token → `http://127.0.0.1:8000/api/token/refresh/`
   - `POST` Verificar token → `http://127.0.0.1:8000/api/token/verify/`
+  - Login/Logout DRF (Browsable API) → `http://127.0.0.1:8000/api-auth/login/`
 
 ---
 
@@ -90,7 +91,7 @@ Cuando el docente solicite proteger la API en vivo:
    ```
    *(Si el docente además solicita probar la restricción del grupo `Operadores Solo Lectura` en la API, descomenta la línea siguiente con `PermisoProductoPorGrupo`: `operador` podrá hacer `GET` pero recibirá `403 Forbidden` en `POST`/`PUT`/`DELETE`.)*
 3. Guardar el archivo (el servidor se recarga automáticamente).
-4. **Probar acceso denegado (401):** hacer `GET http://127.0.0.1:8000/api/productos/` sin token (en Postman, navegador o Front End) → devuelve **`401 Unauthorized`**.
+4. **Probar acceso denegado (401):** hacer `GET http://127.0.0.1:8000/api/productos/` sin token (en **Postman** o en una **ventana de incógnito**, ya que `SessionAuthentication` reconoce si estás logueado en `/admin/` en la misma sesión del navegador) → devuelve **`401 Unauthorized`**.
 5. **Obtener token JWT:** hacer `POST http://127.0.0.1:8000/api/token/` con JSON:
    ```json
    {
